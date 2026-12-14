@@ -50,6 +50,10 @@ Default size is 640x640 px.
 uv run pytest dungeon_explorer/tests
 ```
 
+## Architecture
+
+Classes, relationships, runtime flows and design patterns are described in [design/dungeon_explorer_uml.md](design/dungeon_explorer_uml.md), based on the UML class diagram [design/dungeon_explorer_uml.drawio](design/dungeon_explorer_uml.drawio).
+
 ## Project Structure
 
 ```
@@ -62,7 +66,8 @@ dungeon_explorer/
 ├── world.py        # levels and chambers
 ├── tiles/          # tile images
 ├── tests/          # pytest suite
-└── dev/            # design notes and UML diagrams (draw.io)
+├── design/         # UML class diagram (draw.io, PNG) and its description
+└── dev/            # early design notes and drafts
 ```
 
 ## Credits
