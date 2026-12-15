@@ -1,19 +1,18 @@
-### Game idea
-In the game the player moves a graphical icon (a wizard) through a tile-based dungeon using the keyboard.
+### Milestones
 
-**Core loop:** the game is turn-based. Every action of the player (a step or a throw) is followed by a move of the enemies. The player explores the dungeon level by level, collects coins and potions, avoids traps and skeletons, and fights back with firewalls thrown in eight directions.
+The milestones group the backlog items below (referenced by ID) by the features each release delivers.
 
-**World:** the dungeon consists of several levels connected by stairs. Closed doors lead to small chambers (3x3 up to 6x6 tiles) that hide rewards and dangers. Later additions are keys and locked doors, teleporters and pushable boxes, which turn the levels into small puzzles.
+| # | Milestone | Focus | Main features (backlog IDs) | Status |
+|---|-----------|-------|-----------------------------|--------|
+| 1 | Project setup | Working development base | Python/uv environment and dependencies (DE-01), package layout and assets (DE-02), Git and GitHub repository (DE-18) | 🟡 commit untracked files, verify remote |
+| 2 | Requirements analysis and design commitment | Fix the scope and the architecture before growing the game | Game idea and scope (README), UML class diagram, Observer / `TileFactory` / `GameContext` architecture and unit tests (DE-15), decision for a turn-based game (DE-17), this roadmap | ✅ |
+| 3 | Prototype (pre-Alpha release) | A playable game core | Game loop (DE-03), tile map (DE-04), hero and keyboard input (DE-05), wall collision (DE-06), stairs (DE-07), coins (DE-08), health and damage (DE-09), traps (DE-10), chambers (DE-11), firewalls (DE-12), skeletons (DE-13), multiple levels (DE-14), basic level generator (DE-16) | ✅ |
+| 4 | Alpha release | Feature-complete gameplay: the game can be won | Keys (DE-19), locked doors (DE-20), teleporters (DE-21), victory condition (DE-22), pushable boxes (DE-23), puzzle level (DE-24), stats across levels (DE-25); optional: switch (DE-26), healing potion (DE-27), more monsters (DE-28); code health: lookup tables (DE-29), split large code (DE-30), lint and coverage (DE-31) | ⬜ |
+| 5 | Beta release | Polish, stability and persistence | Title screen (DE-32), music and sound (DE-33), HUD (DE-34), explosions (DE-35), effects and animations (DE-36), difficulty balancing (DE-37), save and load (DE-38), integration tests (DE-39), performance (DE-40) | ⬜ |
+| 6 | Major release (1.0) | Documented, distributable game | README update (DE-41), gameplay video (DE-42), standalone executable (DE-43), CI and first GitHub release (DE-44) | ⬜ |
+| 7 | Introducing NPC (second major release, 2.0) | LLM-driven companion and smarter gameplay | LLM NPC companion (DE-51), AI-generated quests (DE-52); supporting features: procedural levels (DE-45), advanced inventory (DE-46), A* pathfinding (DE-47), smarter enemies (DE-48), dynamic difficulty (DE-49), reinforcement-learning agent (DE-50) | ⬜ |
 
-**Goal:** survive, reach the end of the last level and collect as many coins as possible. The player loses when the health drops to zero.
-
-**Long-term vision:** an NPC companion driven by a local LLM that talks to the player and helps in the dungeon, followed by AI-generated quests and dungeon scenarios.
-
-**Scope:** start with a minimalistic dungeon game and grow it step by step along the backlog below. The structure follows the [Dungeon Explorer tutorial](https://www.academis.eu/dungeon_explorer/), adapted to a turn-based game.
-
-
-
-#### Backlog
+### Backlog
 
 Legend: ✅ done · 🟡 partly done · ⬜ open · ➖ dropped
 
