@@ -1,6 +1,6 @@
 """Startet den Dungeon Explorer.
 
-Aufruf aus dem Ordner ``src``:  ``uv run python -m exercises.dungeon_explorer``
+Aufruf aus dem Ordner ``src``:  ``uv run python -m dungeon_explorer``
 Fenstergröße (Pixel):           ``FRAME_WIDTH=800 FRAME_HEIGHT=800 uv run python -m ...``
 Steuerung: w / a / s / d bewegen den Hero, q beendet das Spiel.
 """
