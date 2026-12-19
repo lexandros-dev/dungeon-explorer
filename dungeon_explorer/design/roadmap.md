@@ -36,8 +36,8 @@ Legend: ✅ done · 🟡 partly done · ⬜ open · ➖ dropped
 | DE-16 | Basic level generator | Random layout with connectivity check. | Recap: A simple level generator | ✅ |
 | DE-17 | Smooth movement | Dropped: the game is turn-based on a tile grid. | Smooth Movement | ➖ |
 | DE-18 | Commit untracked files | Add `.gitignore`, `README.md`, `pyproject.toml`, `uv.lock`, `tests/` to Git; verify the GitHub remote is pushed. | Set up a GitHub Repository | ✅ |
-| DE-19 | Keys | Collectible key tile (`key.png`) that the hero carries in its inventory. | Keys | ⬜ |
-| DE-20 | Locked doors | Doors that open only with a key; consume the key. | Unlock Doors | ⬜ |
+| DE-19 | Keys | Collectible key tile (`key.png`, tinted per colour, 16 colours per game) that the hero carries in its inventory; shown as icons in the HUD. | Keys | ✅ |
+| DE-20 | Locked doors | Chamber doors that open only with the key of the same colour; the key is consumed. Random levels lock doors with a chance rising from 0.2 (level 1) to 0.9 (last level); the key lies in the same or a neighbouring level (waiting list for the next level). | Unlock Doors | ✅ |
 | DE-21 | Teleporters | Tile that moves the hero to its paired teleporter (`teleporter.png`). | Teleporters | ⬜ |
 | DE-22 | Victory condition | Add `GameStatus.WON`, a goal on the last level and a win screen. | (not in tutorial) | ⬜ |
 | DE-23 | Pushable boxes | Movable obstacle the hero pushes; blocked by walls and other tiles. | Pushable Boxes | ⬜ |

@@ -48,15 +48,16 @@ Static tiles:
 |---|---|---|
 | `Floor` | – | yes |
 | `Wall` | – | no |
-| `Door` | closed: opens it; open: `context.enter_chamber(self)` | no |
+| `Door` | locked (`lock` colour): `hero.use_key(lock)` opens it, else nothing; closed: opens it; open: `context.enter_chamber(self)` | no |
 | `StairUp` | `context.change_level(-1)` | no (game places hero) |
 | `StairDown` | `context.change_level(+1)` | no (game places hero) |
 | `Trap` | `hero.take_damage(damage)` | yes |
 | `Coin` | `hero.add_coins(value)`, coin is removed | yes |
+| `Key` | `hero.add_key(color)`, key is removed | yes |
 
 Creatures:
 - `Creature` «abstract»: `health`, `move_to()`, `take_damage()`, `is_alive()`; never passable.
-- `Hero`: `coins`. On a move action: target = `position.moved(action)`; moves if the target is inside the frame and its tile's `interact()` allows it.
+- `Hero`: `coins`, `keys` (count per `KeyColor`; `add_key`, `has_key`, `use_key`). On a move action: target = `position.moved(action)`; moves if the target is inside the frame and its tile's `interact()` allows it.
 - `Skeleton`: `damage`. Steps to a free neighbour after each turn; `interact()` is a fight.
 
 `TileFactory`: creates a `TileState` and the matching concrete `Tile` («create»); holds `monitor` and `context`.
@@ -98,6 +99,9 @@ Stair rule: level 1 has only `StairDown`, the last level only `StairUp`, every o
 | `TileStatus` | `ACTIVE`, `CLOSED`, `OPEN`, `TRIGGERED`, `COLLECTED`, `DEFEATED` |
 | `TileType` | one value per tile class, plus `FLOOR` |
 | `GameStatus` | `RUNNING`, `GAME_OVER`, `EXITED` |
+| `LevelFactory` | Random levels lock chamber doors with `lock_chance(number, level_count)` (0.2 → 0.9 with depth, colours drawn without replacement); `choose_key_offset()`, `place_key()`, `unlock_door()`. Layout chars: `a`..`p` keys, `0`..`9` locked doors. |
+| `Dungeon` | Distributes the keys of locked doors to the same or a neighbouring level (`_pending_keys` for levels not yet generated); if no key can be placed the door is unlocked. |
+| `KeyColor` «dataclass» | `hue` (OpenCV hue 0..179). `make_palette()` creates 16 evenly spread colors per game; layout chars `a`..`p` pick palette colors. |
 | `Position` «dataclass» | `x`, `y` in tiles; `moved(action)` |
 
 ## 4. Relationships
@@ -105,7 +109,7 @@ Stair rule: level 1 has only `StairDown`, the last level only `StairUp`, every o
 | Kind | Relations |
 |---|---|
 | Realization | `UserActionsMonitor` → `Observable`; `TileState`, `Game` → `Observer`; `Game` → `GameContext`; `EnvConfigProvider`, `FormConfigProvider` → `ConfigProvider` |
-| Inheritance | `Floor`, `Wall`, `Door`, `StairUp`, `StairDown`, `Trap`, `Coin`, `Creature` → `Tile`; `Hero`, `Skeleton` → `Creature`; `Chamber` → `Frame` |
+| Inheritance | `Floor`, `Wall`, `Door`, `StairUp`, `StairDown`, `Trap`, `Coin`, `Key`, `Creature` → `Tile`; `Hero`, `Skeleton` → `Creature`; `Chamber` → `Frame` |
 | Composition | `Game` 1 ◆ 1 `UserActionsMonitor`, `GameWindow`, `Dungeon`; `Dungeon` 1 ◆ 1..* `Level`; `Level` 1 ◆ 1 `Frame` (map), 1 ◆ 0..* `Chamber`; `Frame` 1 ◆ 1..* `Tile`; `Tile` 1 ◆ 1 `TileState` |
 | Aggregation | `UserActionsMonitor` 1 ◇ 0..* `Observer` |
 | Association | `Dungeon` → `LevelFactory`; `Door` → 0..1 `Chamber` ("leads to") |

@@ -5,9 +5,10 @@ from __future__ import annotations
 import random
 import time
 from abc import ABC, abstractmethod
+from collections import Counter
 from typing import TYPE_CHECKING, ClassVar
 
-from .datatypes import Position, TileStatus, TileType, UserAction
+from .datatypes import KeyColor, Position, TileStatus, TileType, UserAction
 from .observer import Observable, TileState
 
 if TYPE_CHECKING:
@@ -57,6 +58,10 @@ class Tile(ABC):
     def get_image_name(self) -> str:
         return self.image_name
 
+    def get_tint(self) -> KeyColor | None:
+        """Farbe, in die das Bild eingefärbt wird (None = Originalbild)."""
+        return None
+
     def is_visible(self) -> bool:
         """Soll das Tile jetzt gezeichnet werden? (Creatures blinken nach einem Treffer.)"""
         return True
@@ -104,16 +109,44 @@ class Wall(Tile):
 
 
 class Door(Tile):
-    """Tür zu einer Kammer. Eine Tür ohne Kammer führt zurück zur Level-Karte."""
+    """Tür zu einer Kammer. Eine Tür ohne Kammer führt zurück zur Level-Karte.
+
+    Eine Tür mit ``lock`` ist verschlossen (Status LOCKED) und öffnet sich nur mit einem
+    Schlüssel derselben Farbe, der dabei verbraucht wird.
+    """
 
     tile_type = TileType.DOOR
     image_name = "closed_door"
 
-    def __init__(self, state: TileState, context: GameContext, chamber: Chamber | None = None) -> None:
+    def __init__(
+        self,
+        state: TileState,
+        context: GameContext,
+        chamber: Chamber | None = None,
+        lock: KeyColor | None = None,
+    ) -> None:
         super().__init__(state, context)
         self._chamber = chamber
+        self._lock = lock
         if state.status is TileStatus.ACTIVE:
-            state.status = TileStatus.CLOSED
+            state.status = TileStatus.CLOSED if lock is None else TileStatus.LOCKED
+
+    @property
+    def lock(self) -> KeyColor | None:
+        return self._lock
+
+    @property
+    def is_locked(self) -> bool:
+        return self._state.status is TileStatus.LOCKED
+
+    def remove_lock(self) -> None:
+        """Macht aus der verschlossenen Tür eine normale geschlossene Tür."""
+        self._lock = None
+        if self.is_locked:
+            self._state.status = TileStatus.CLOSED
+
+    def get_tint(self) -> KeyColor | None:
+        return self._lock if self.is_locked else None
 
     @property
     def chamber(self) -> Chamber | None:
@@ -133,7 +166,10 @@ class Door(Tile):
         return self._state.status is TileStatus.OPEN
 
     def interact(self, hero: Hero) -> bool:
-        if self._state.status is not TileStatus.OPEN:
+        if self._lock is not None and self.is_locked:
+            if hero.use_key(self._lock):  # der passende Schlüssel wird verbraucht
+                self.open()
+        elif self._state.status is not TileStatus.OPEN:
             self.open()
         elif self._chamber is not None:
             self._context.enter_chamber(self)
@@ -239,6 +275,33 @@ class Coin(Tile):
         return True
 
 
+class Key(Tile):
+    """Schlüssel einer bestimmten Farbe; der Hero trägt ihn in seinem Inventar."""
+
+    tile_type = TileType.KEY
+    image_name = "key"
+
+    def __init__(self, state: TileState, context: GameContext, color: KeyColor) -> None:
+        super().__init__(state, context)
+        self._color = color
+
+    @property
+    def color(self) -> KeyColor:
+        return self._color
+
+    def get_tint(self) -> KeyColor:
+        return self._color
+
+    def is_passable(self) -> bool:
+        return True
+
+    def interact(self, hero: Hero) -> bool:
+        hero.add_key(self._color)
+        self._state.status = TileStatus.COLLECTED
+        self.remove()
+        return True
+
+
 FLASH_DURATION = 0.4  # Sekunden, die eine Figur nach einem Treffer blinkt
 FLASH_INTERVAL = 0.1  # Dauer einer Blinkphase (aus/an)
 
@@ -301,6 +364,7 @@ class Hero(Creature):
     ) -> None:
         super().__init__(state, context, health)
         self._coins = 0
+        self._keys: Counter[KeyColor] = Counter()
         self._firewalls = firewalls
         self._flights: list[FirewallFlight] = []
 
@@ -352,6 +416,26 @@ class Hero(Creature):
 
     def add_coins(self, amount: int) -> None:
         self._coins += amount
+
+    @property
+    def keys(self) -> dict[KeyColor, int]:
+        """Gehaltene Schlüssel je Farbe (Kopie, in der Reihenfolge des Einsammelns)."""
+        return dict(self._keys)
+
+    def add_key(self, color: KeyColor) -> None:
+        self._keys[color] += 1
+
+    def has_key(self, color: KeyColor) -> bool:
+        return self._keys[color] > 0
+
+    def use_key(self, color: KeyColor) -> bool:
+        """Verbraucht einen Schlüssel der Farbe; False, wenn keiner vorhanden ist."""
+        if not self.has_key(color):
+            return False
+        self._keys[color] -= 1
+        if self._keys[color] == 0:
+            del self._keys[color]
+        return True
 
     def on_user_action(self, action: UserAction) -> None:
         if not self.is_alive():
@@ -466,8 +550,15 @@ class TileFactory:
         self._context = context
         self._rng = rng or random.Random()
 
-    def create(self, kind: TileType, position: Position) -> Tile:
+    def create(self, kind: TileType, position: Position, color: KeyColor | None = None) -> Tile:
         state = TileState(self._monitor, position)  # meldet sich beim Monitor an
+        if kind is TileType.KEY:
+            if color is None:
+                state.unsubscribe()
+                raise ValueError("Ein Key braucht eine Farbe")
+            return Key(state, self._context, color)
+        if kind is TileType.DOOR:
+            return Door(state, self._context, lock=color)
         if kind is TileType.SKELETON:
             return Skeleton(state, self._context, rng=self._rng)
         return self._TYPES[kind](state, self._context)

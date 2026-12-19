@@ -12,12 +12,26 @@ import numpy as np
 
 from .assets import TILE_PATH, ensure_tiles
 from .config import ConfigProvider, GameConfig
-from .datatypes import GameStatus, Position, TileType, UserAction
+from .datatypes import GameStatus, KeyColor, Position, TileType, UserAction
 from .observer import Observable, Observer, UserActionsMonitor
 from .tiles import Door, Hero, TileFactory
-from .world import Dungeon, Frame, LevelFactory
+from .world import LOCK_CHANCE_MAX, LOCK_CHANCE_MIN, Dungeon, Frame, KeySettings, LevelFactory
 
 GAME_TITLE = "Dungeon Explorer"
+TINT_MIN_SATURATION = 80  # nur kräftig gefärbte Pixel (der Schlüssel) werden umgefärbt, nicht der graue Hintergrund
+HUD_HEIGHT = 24
+HUD_ICON_SIZE = 20
+
+
+def tint_image(image: np.ndarray, color: KeyColor) -> np.ndarray:
+    """Setzt den Farbton aller kräftig gefärbten Pixel auf den der Farbe (BGRA bleibt BGRA)."""
+    hsv = cv2.cvtColor(image[..., :3], cv2.COLOR_BGR2HSV)
+    hsv[hsv[..., 1] >= TINT_MIN_SATURATION, 0] = color.hue
+    tinted = image.copy()
+    tinted[..., :3] = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    return tinted
+
+
 REQUIRED_IMAGES = frozenset(
     {
         "floor",
@@ -30,6 +44,7 @@ REQUIRED_IMAGES = frozenset(
         "coin",
         "fireball",
         "potion",
+        "key",
         "skeleton",
         "player",
     }
@@ -65,6 +80,7 @@ class Game(Observer, GameContext):
         window: GameWindow | None = None,
         rng: random.Random | None = None,
         layouts: Mapping[int, Sequence[str]] | None = None,
+        lock_chance_range: tuple[float, float] = (LOCK_CHANCE_MIN, LOCK_CHANCE_MAX),
     ) -> None:
         self._config = provider.load()
         self._window = window
@@ -79,7 +95,14 @@ class Game(Observer, GameContext):
         hero = tile_factory.create(TileType.HERO, Position(0, 0))
         assert isinstance(hero, Hero)
         self._hero = hero
-        level_factory = LevelFactory(tile_factory, rng, self._config.columns, self._config.rows, layouts)
+        level_factory = LevelFactory(
+            tile_factory,
+            rng,
+            self._config.columns,
+            self._config.rows,
+            layouts,
+            KeySettings(self._config.level_count, lock_chance_range),
+        )
         self._dungeon = Dungeon(level_factory, self._config.level_count)
         self._hero.move_to(self._dungeon.current_level().start_position)
 
@@ -183,6 +206,7 @@ class GameWindow:
         self._tile_width = config.tile_width()
         self._tile_height = config.tile_height()
         self._images: dict[str, np.ndarray] = {}
+        self._tinted: dict[tuple[str, int], np.ndarray] = {}
         self._was_visible = False
         if tile_path == TILE_PATH:
             ensure_tiles(tile_path)
@@ -195,14 +219,15 @@ class GameWindow:
                 self._blit(canvas, Position(x, y), "floor")
         for tile in frame:
             if tile.is_visible():
-                self._blit(canvas, tile.get_position(), tile.get_image_name())
+                self._blit(canvas, tile.get_position(), tile.get_image_name(), tile.get_tint())
         if hero.is_visible():
             self._blit(canvas, hero.get_position(), hero.get_image_name())
         for pos in hero.active_firewalls(frame):
             self._blit(canvas, pos, "fireball")
         if hud_text:  # halbtransparente Statuszeile
-            bar = canvas[0:24]
+            bar = canvas[0:HUD_HEIGHT]
             bar[:] = (bar * 0.35).astype(np.uint8)
+            self._draw_keys(canvas, hero, text_width=cv2.getTextSize(hud_text, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)[0][0])
             cv2.putText(
                 canvas,
                 hud_text,
@@ -252,8 +277,30 @@ class GameWindow:
                 image = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
             self._images[name] = cv2.resize(image, size, interpolation=cv2.INTER_NEAREST)
 
-    def _blit(self, canvas: np.ndarray, pos: Position, name: str) -> None:
-        image = self._images[name]
+    def _draw_keys(self, canvas: np.ndarray, hero: Hero, text_width: int) -> None:
+        """Provisorisch: ein eingefärbtes Key-Piktogramm je gehaltener Farbe, hinter dem Text."""
+        x = 8 + text_width + 12
+        y = (HUD_HEIGHT - HUD_ICON_SIZE) // 2
+        for color, count in hero.keys.items():
+            icon = cv2.resize(self._tinted_image("key", color), (HUD_ICON_SIZE, HUD_ICON_SIZE), interpolation=cv2.INTER_NEAREST)
+            if x + HUD_ICON_SIZE > self._width:
+                break
+            region = canvas[y : y + HUD_ICON_SIZE, x : x + HUD_ICON_SIZE]
+            alpha = icon[..., 3:4].astype(np.float32) / 255.0
+            region[:] = (icon[..., :3] * alpha + region * (1.0 - alpha)).astype(np.uint8)
+            x += HUD_ICON_SIZE + 2
+            if count > 1:
+                cv2.putText(canvas, f"x{count}", (x, 17), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1, cv2.LINE_AA)
+                x += 22
+
+    def _tinted_image(self, name: str, color: KeyColor) -> np.ndarray:
+        cache_key = (name, color.hue)
+        if cache_key not in self._tinted:
+            self._tinted[cache_key] = tint_image(self._images[name], color)
+        return self._tinted[cache_key]
+
+    def _blit(self, canvas: np.ndarray, pos: Position, name: str, tint: KeyColor | None = None) -> None:
+        image = self._images[name] if tint is None else self._tinted_image(name, tint)
         x0, y0 = pos.x * self._tile_width, pos.y * self._tile_height
         region = canvas[y0 : y0 + self._tile_height, x0 : x0 + self._tile_width]
         alpha = image[..., 3:4].astype(np.float32) / 255.0

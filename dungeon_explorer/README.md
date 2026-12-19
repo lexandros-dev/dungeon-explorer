@@ -22,7 +22,9 @@ The backlog of finished, partly done and planned features is kept in [design/roa
 - Wizard (Hero) movement with `w` / `a` / `s` / `d`
 - Multiple dungeon levels connected by stairs (`Stair_Down` / `Stair_Up`)
 - Closed doors leading to chambers (3x3 up to 6x6 tiles)
-- Tiles: Wall, Door, Trap, Skeleton, Coin, Stairs
+- Tiles: Wall, Door, Trap, Skeleton, Coin, Key, Stairs
+- Coloured keys (16 colours per game) that the hero collects; they are shown in the status bar
+- Locked chamber doors that open with the key of the same colour (the key is used up); the deeper the level, the more doors are locked, and the key lies in the same or a neighbouring level
 - Tile state updates via the Observer pattern (`UserActionsMonitor` notifies `Tile_State`)
 - NPC companion driven by a local LLM *(planned, not yet implemented)*
 

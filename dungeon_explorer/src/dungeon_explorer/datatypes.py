@@ -53,6 +53,7 @@ class UserAction(Enum):
 class TileStatus(Enum):
     ACTIVE = auto()
     CLOSED = auto()
+    LOCKED = auto()
     OPEN = auto()
     TRIGGERED = auto()
     COLLECTED = auto()
@@ -68,6 +69,7 @@ class TileType(Enum):
     TRAP = auto()
     COIN = auto()
     POTION = auto()
+    KEY = auto()
     SKELETON = auto()
     HERO = auto()
 
@@ -76,6 +78,20 @@ class GameStatus(Enum):
     RUNNING = auto()
     GAME_OVER = auto()
     EXITED = auto()
+
+
+HUE_RANGE = 180  # OpenCV: Farbton 0..179
+
+
+@dataclass(frozen=True)
+class KeyColor:
+    """Farbe eines Schlüssels (später auch einer Tür), als OpenCV-Farbton 0..179."""
+
+    hue: int
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.hue < HUE_RANGE:
+            raise ValueError(f"Farbton {self.hue} liegt nicht in 0..{HUE_RANGE - 1}")
 
 
 @dataclass(frozen=True)

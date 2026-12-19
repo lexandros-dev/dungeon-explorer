@@ -5,9 +5,10 @@ from __future__ import annotations
 import random
 from collections import deque
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 
-from .datatypes import Position, TileType
-from .tiles import Door, StairDown, StairUp, Tile, TileFactory
+from .datatypes import HUE_RANGE, KeyColor, Position, TileType
+from .tiles import Door, Key, StairDown, StairUp, Tile, TileFactory
 
 MIN_ROOM_SIZE = 3
 MAX_ROOM_SIZE = 6
@@ -25,6 +26,36 @@ LAYOUT_CHARS: dict[str, TileType] = {
     "S": TileType.SKELETON,
 }
 HERO_CHAR = "@"  # Startposition des Hero (darunter liegt Floor)
+
+LOCK_CHANCE_MIN = 0.2  # Wahrscheinlichkeit einer verschlossenen Kammertür im ersten Level
+LOCK_CHANCE_MAX = 0.9  # ... und im letzten Level; dazwischen steigt sie linear mit der Tiefe
+# Gewichte für das Level, in dem der Schlüssel zu einer verschlossenen Tür liegt (relativ zur Tür)
+KEY_LEVEL_WEIGHTS: dict[int, int] = {0: 50, -1: 25, +1: 25}
+
+PALETTE_SIZE = 16
+# Layout-Zeichen für Schlüssel: 'a' ist Palettenfarbe 0, 'b' Farbe 1, ... 'p' Farbe 15
+KEY_CHARS = "abcdefghijklmnop"
+assert len(KEY_CHARS) == PALETTE_SIZE
+# Layout-Zeichen für verschlossene Kammertüren: '0' hat Palettenfarbe 0, ... '9' Farbe 9
+LOCK_CHARS = "0123456789"
+
+
+def lock_chance(
+    number: int,
+    level_count: int,
+    lock_chance_range: tuple[float, float] = (LOCK_CHANCE_MIN, LOCK_CHANCE_MAX),
+) -> float:
+    """Wahrscheinlichkeit einer verschlossenen Kammertür; je tiefer das Level, desto höher."""
+    low, high = lock_chance_range
+    if level_count <= 1:
+        return low
+    return low + (high - low) * (number - 1) / (level_count - 1)
+
+
+def make_palette(rng: random.Random, size: int = PALETTE_SIZE) -> tuple[KeyColor, ...]:
+    """Farbtöne gleichmäßig über den Farbkreis verteilt, mit zufälligem Startoffset."""
+    offset = rng.randrange(HUE_RANGE)
+    return tuple(KeyColor((offset + i * HUE_RANGE // size) % HUE_RANGE) for i in range(size))
 
 
 class Frame:
@@ -151,6 +182,7 @@ class Level:
         start_position: Position | None = None,
     ) -> None:
         self._number = number
+        self._key_requests: tuple[KeyColor, ...] = ()
         self._map = map_frame
         self._chambers = list(chambers)
         self._active_frame: Frame = map_frame
@@ -169,6 +201,14 @@ class Level:
     @property
     def chambers(self) -> tuple[Chamber, ...]:
         return tuple(self._chambers)
+
+    @property
+    def key_requests(self) -> tuple[KeyColor, ...]:
+        """Farben der zufällig verschlossenen Türen, zu denen der Dungeon noch Schlüssel verteilt."""
+        return self._key_requests
+
+    def request_keys(self, colors: Sequence[KeyColor]) -> None:
+        self._key_requests = tuple(colors)
 
     @property
     def stair_up(self) -> StairUp | None:
@@ -211,6 +251,9 @@ class Dungeon:
         self._level_count = level_count
         self._levels = [factory.create_level(1, True, level_count == 1)]
         self._current_index = 0
+        # Schlüssel für noch nicht erzeugte Level: Levelnummer -> (Level der Tür, Farbe)
+        self._pending_keys: dict[int, list[tuple[Level, KeyColor]]] = {}
+        self._distribute_keys(self._levels[0])
 
     @property
     def levels(self) -> tuple[Level, ...]:
@@ -219,6 +262,10 @@ class Dungeon:
     @property
     def level_count(self) -> int:
         return self._level_count
+
+    @property
+    def palette(self) -> tuple[KeyColor, ...]:
+        return self._factory.palette
 
     def current_level(self) -> Level:
         return self._levels[self._current_index]
@@ -246,8 +293,38 @@ class Dungeon:
         self._current_index = index
         if index == len(self._levels):
             number = index + 1
-            self._levels.append(self._factory.create_level(number, False, number == self._level_count))
+            level = self._factory.create_level(number, False, number == self._level_count)
+            self._levels.append(level)
+            for door_level, color in self._pending_keys.pop(number, []):
+                self._place_key(level, door_level, color)
+            self._distribute_keys(level)
         self.current_level().get_active_frame().activate()
+
+    def _distribute_keys(self, level: Level) -> None:
+        """Verteilt die Schlüssel zu den zufällig verschlossenen Türen: im selben oder im Nachbarlevel."""
+        for color in level.key_requests:
+            offset = self._factory.choose_key_offset(level.number, self._level_count)
+            target = level.number + offset
+            if target > len(self._levels):  # noch nicht erzeugt: der Schlüssel wartet auf das Level
+                self._pending_keys.setdefault(target, []).append((level, color))
+            else:
+                self._place_key(self._levels[target - 1], level, color)
+
+    def _place_key(self, key_level: Level, door_level: Level, color: KeyColor) -> None:
+        key = self._factory.place_key(key_level, color)
+        if key is None:  # kein freies Feld: die Tür wird nicht verschlossen
+            self._factory.unlock_door(door_level, color)
+        elif key_level is not self.current_level():
+            key.state.unsubscribe()  # Tiles nicht sichtbarer Level reagieren nicht auf Tasten
+
+
+@dataclass(frozen=True)
+class KeySettings:
+    """Einstellungen für Schlüssel und verschlossene Türen der Zufallslevel."""
+
+    level_count: int = 1  # Anzahl der Level des Dungeons (für die Tiefe)
+    lock_chance_range: tuple[float, float] = (LOCK_CHANCE_MIN, LOCK_CHANCE_MAX)  # erstes, letztes Level
+    palette: Sequence[KeyColor] | None = None  # None: zufällig erzeugt (make_palette)
 
 
 class LevelFactory:
@@ -260,22 +337,55 @@ class LevelFactory:
         columns: int = 10,
         rows: int = 10,
         layouts: Mapping[int, Sequence[str]] | None = None,
+        key_settings: KeySettings | None = None,
     ) -> None:
+        settings = key_settings or KeySettings()
         self._tile_factory = tile_factory
         self._rng = rng or random.Random()
+        palette = settings.palette
+        self._palette = tuple(palette) if palette is not None else make_palette(self._rng)
+        if len(self._palette) < len(KEY_CHARS):
+            raise ValueError(f"Die Palette braucht mindestens {len(KEY_CHARS)} Farben")
+        self._color_pool: list[KeyColor] = []  # Farben, die noch keiner Tür zugeteilt sind
+        self._level_count = settings.level_count
+        self._lock_chance_range = settings.lock_chance_range
         self._columns = columns
         self._rows = rows
         self._layouts = dict(layouts or {})
 
+    @property
+    def palette(self) -> tuple[KeyColor, ...]:
+        return self._palette
+
     def create_level(self, number: int, is_first: bool, is_last: bool) -> Level:
         layout = self._layouts.get(number)
-        level = (
-            self._level_from_layout(number, layout)
-            if layout is not None
-            else self._random_level(number, is_first, is_last)
-        )
+        level = self._level_from_layout(number, layout) if layout is not None else self._random_level(number, is_first, is_last)
         self._check_stairs(level, is_first, is_last)
         return level
+
+    def choose_key_offset(self, number: int, level_count: int) -> int:
+        """Würfelt, in welchem Level (relativ zur Tür) der Schlüssel liegt: 0 oder ein Nachbarlevel."""
+        offsets = [o for o in KEY_LEVEL_WEIGHTS if 1 <= number + o <= level_count]
+        return self._rng.choices(offsets, weights=[KEY_LEVEL_WEIGHTS[o] for o in offsets])[0]
+
+    def place_key(self, level: Level, color: KeyColor) -> Key | None:
+        """Legt einen Schlüssel auf ein freies Bodenfeld der Level-Karte; None, wenn keins frei ist."""
+        frame = level.map
+        free = [pos for pos in self._all_positions() if not self._on_border(pos) and pos != level.start_position and (tile := frame.tile_at(pos)) is not None and tile.tile_type is TileType.FLOOR]
+        if not free:
+            return None
+        key = self._tile_factory.create(TileType.KEY, self._rng.choice(free), color)
+        assert isinstance(key, Key)
+        frame.place(key)  # ersetzt den Boden
+        return key
+
+    @staticmethod
+    def unlock_door(level: Level, color: KeyColor) -> None:
+        """Entsperrt eine verschlossene Kammertür dieser Farbe (wenn ihr Schlüssel nicht platzierbar ist)."""
+        for tile in level.map:
+            if isinstance(tile, Door) and tile.is_locked and tile.lock == color:
+                tile.remove_lock()
+                return
 
     def create_chamber(self) -> Chamber:
         width = self._rng.randint(MIN_ROOM_SIZE, MAX_ROOM_SIZE)
@@ -307,6 +417,7 @@ class LevelFactory:
         if len(layout) != self._rows or any(len(line) != self._columns for line in layout):
             raise ValueError(f"Layout von Level {number} muss {self._columns}x{self._rows} Zeichen haben")
         grid: dict[Position, TileType] = {}
+        colors: dict[Position, KeyColor] = {}
         start: Position | None = None
         for y, line in enumerate(layout):
             for x, layout_char in enumerate(line):
@@ -314,10 +425,18 @@ class LevelFactory:
                 char = layout_char
                 if layout_char == HERO_CHAR:
                     start, char = pos, "."
+                if char in KEY_CHARS:
+                    grid[pos] = TileType.KEY
+                    colors[pos] = self._palette[KEY_CHARS.index(char)]
+                    continue
+                if char in LOCK_CHARS:
+                    grid[pos] = TileType.DOOR
+                    colors[pos] = self._palette[LOCK_CHARS.index(char)]
+                    continue
                 if char not in LAYOUT_CHARS:
                     raise ValueError(f"Unbekanntes Zeichen {char!r} in Level {number}")
                 grid[pos] = LAYOUT_CHARS[char]
-        return self._build_level(number, grid, start)
+        return self._build_level(number, grid, start, colors)
 
     def _random_level(self, number: int, is_first: bool, is_last: bool) -> Level:
         rng = self._rng
@@ -336,8 +455,12 @@ class LevelFactory:
         # Türen in der Außenwand; das Feld davor bleibt frei
         free = [pos for pos in interior if grid[pos] is TileType.FLOOR]
         doors = [pos for pos in self._all_positions() if self._on_border(pos) and not self._is_corner(pos) and grid.get(self._inward(pos)) is TileType.FLOOR]
+        colors: dict[Position, KeyColor] = {}
+        chance = lock_chance(number, self._level_count, self._lock_chance_range)
         for door in rng.sample(doors, k=min(len(doors), rng.randint(1, 2))):
             grid[door] = TileType.DOOR
+            if rng.random() < chance:  # je tiefer das Level, desto eher ist die Tür verschlossen
+                colors[door] = self._draw_color()
             if self._inward(door) in free:
                 free.remove(self._inward(door))
 
@@ -356,9 +479,23 @@ class LevelFactory:
         for kind in specials:
             if free:
                 grid[free.pop()] = kind
-        return self._build_level(number, grid, start)
+        return self._build_level(number, grid, start, colors, key_requests=list(colors.values()))
 
-    def _build_level(self, number: int, grid: dict[Position, TileType], start: Position | None) -> Level:
+    def _draw_color(self) -> KeyColor:
+        """Zieht eine Farbe ohne Zurücklegen, damit jede verschlossene Tür ihre eigene Farbe hat."""
+        if not self._color_pool:
+            self._color_pool = list(self._palette)
+            self._rng.shuffle(self._color_pool)
+        return self._color_pool.pop()
+
+    def _build_level(
+        self,
+        number: int,
+        grid: dict[Position, TileType],
+        start: Position | None,
+        colors: Mapping[Position, KeyColor] | None = None,
+        key_requests: Sequence[KeyColor] = (),
+    ) -> Level:
         frame = Frame(self._columns, self._rows)
         chambers: list[Chamber] = []
         stairs: dict[TileType, list[Tile]] = {
@@ -366,7 +503,7 @@ class LevelFactory:
             TileType.STAIR_DOWN: [],
         }
         for pos, kind in grid.items():
-            tile = self._tile_factory.create(kind, pos)
+            tile = self._tile_factory.create(kind, pos, (colors or {}).get(pos))
             frame.place(tile)
             if isinstance(tile, Door):
                 tile.chamber = self.create_chamber()
@@ -382,7 +519,9 @@ class LevelFactory:
         stair_down = stairs[TileType.STAIR_DOWN][0] if stairs[TileType.STAIR_DOWN] else None
         assert stair_up is None or isinstance(stair_up, StairUp)
         assert stair_down is None or isinstance(stair_down, StairDown)
-        return Level(number, frame, chambers, stair_up, stair_down, start)
+        level = Level(number, frame, chambers, stair_up, stair_down, start)
+        level.request_keys(key_requests)
+        return level
 
     @staticmethod
     def _check_stairs(level: Level, is_first: bool, is_last: bool) -> None:
