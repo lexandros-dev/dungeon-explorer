@@ -1,4 +1,6 @@
 import pytest
+
+from dungeon_explorer import tiles
 from dungeon_explorer.datatypes import Position, TileType
 from helpers import layout
 
@@ -115,8 +117,6 @@ def test_firewall_range_is_three_tiles(make_game, press):
 
 
 def test_firewall_is_animated_and_expires(make_game, press, monkeypatch):
-    import dungeon_explorer.tiles as tiles
-
     now = [100.0]
     monkeypatch.setattr(tiles.time, "monotonic", lambda: now[0])
     game = make_game(layout("#@.......#"))

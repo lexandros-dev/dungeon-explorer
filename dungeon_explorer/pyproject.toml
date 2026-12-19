@@ -20,7 +20,52 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 200
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes (unused imports/variables)
+    "I",        # isort (Import-Sortierung)
+    "B",        # flake8-bugbear
+    "UP",       # pyupgrade (moderne Python-3.13-Syntax)
+    "SIM",      # flake8-simplify
+    "C4",       # Comprehensions
+    "PL",       # pylint-Regeln (u.a. zu viele Zweige/Argumente)
+    "RUF",      # Ruff-eigene Regeln
+]
+ignore = [
+    "PLR2004",  # Magic values: in einem Tile-Spiel sehr häufig
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR0913", "PLR2004", "S101"]
+
+[tool.ruff.lint.pylint]
+max-branches = 10
+max-args = 6
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.coverage.run]
+source = ["dungeon_explorer"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+# fail_under = 70   # später aktivieren, wenn die Basis bekannt ist

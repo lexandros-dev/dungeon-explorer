@@ -1,6 +1,7 @@
 """Konfiguration über Umgebungsvariablen und der Game-Loop mit einem Test-Fenster."""
 
 import pytest
+
 from dungeon_explorer.config import (
     DEFAULT_FRAME_SIZE,
     EnvConfigProvider,

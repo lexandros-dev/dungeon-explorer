@@ -109,9 +109,7 @@ class Door(Tile):
     tile_type = TileType.DOOR
     image_name = "closed_door"
 
-    def __init__(
-        self, state: TileState, context: GameContext, chamber: Chamber | None = None
-    ) -> None:
+    def __init__(self, state: TileState, context: GameContext, chamber: Chamber | None = None) -> None:
         super().__init__(state, context)
         self._chamber = chamber
         if state.status is TileStatus.ACTIVE:
@@ -250,9 +248,7 @@ class Creature(Tile, ABC):
 
     max_health: ClassVar[int] = 1
 
-    def __init__(
-        self, state: TileState, context: GameContext, health: int | None = None
-    ) -> None:
+    def __init__(self, state: TileState, context: GameContext, health: int | None = None) -> None:
         super().__init__(state, context)
         self._health = self.max_health if health is None else health
         self._flash_start: float | None = None
@@ -440,9 +436,7 @@ class Skeleton(Creature):
                 return abs(hero_position.x - p.x) + abs(hero_position.y - p.y)
 
             best = min(dist_to_hero(p) for p in free)
-            frame.move(
-                self, self._rng.choice([p for p in free if dist_to_hero(p) == best])
-            )
+            frame.move(self, self._rng.choice([p for p in free if dist_to_hero(p) == best]))
         elif free:
             frame.move(self, self._rng.choice(free))
 

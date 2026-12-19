@@ -1,6 +1,7 @@
 """Türen öffnen, Kammern betreten und wieder verlassen."""
 
 import pytest
+
 from dungeon_explorer.datatypes import Position, TileStatus, TileType
 from dungeon_explorer.world import Chamber
 from helpers import layout

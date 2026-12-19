@@ -22,10 +22,7 @@ class GameConfig:
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} muss mindestens 1 sein")
         if self.frame_width < self.columns or self.frame_height < self.rows:
-            raise ValueError(
-                f"Frame {self.frame_width}x{self.frame_height} px ist zu klein "
-                f"für {self.columns}x{self.rows} Tiles"
-            )
+            raise ValueError(f"Frame {self.frame_width}x{self.frame_height} px ist zu klein für {self.columns}x{self.rows} Tiles")
 
     def tile_width(self) -> int:
         return self.frame_width // self.columns
@@ -58,9 +55,7 @@ class EnvConfigProvider(ConfigProvider):
         try:
             value = int(raw)
         except ValueError:
-            raise ValueError(
-                f"{name} muss eine ganze Zahl sein, nicht {raw!r}"
-            ) from None
+            raise ValueError(f"{name} muss eine ganze Zahl sein, nicht {raw!r}") from None
         if value <= 0:
             raise ValueError(f"{name} muss positiv sein, nicht {value}")
         return value
@@ -70,6 +65,4 @@ class FormConfigProvider(ConfigProvider):
     """Geplant: Größe über ein Formular beim Spielstart (spätere Projektphase)."""
 
     def load(self) -> GameConfig:
-        raise NotImplementedError(
-            "FormConfigProvider ist für eine spätere Projektphase geplant"
-        )
+        raise NotImplementedError("FormConfigProvider ist für eine spätere Projektphase geplant")

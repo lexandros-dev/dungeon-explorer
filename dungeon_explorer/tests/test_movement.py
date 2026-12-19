@@ -1,6 +1,7 @@
 """Tastendruck -> UserActionsMonitor -> TileState -> Hero bewegt sich im Frame."""
 
 import pytest
+
 from dungeon_explorer.datatypes import Position
 from helpers import EMPTY_ROW, layout
 

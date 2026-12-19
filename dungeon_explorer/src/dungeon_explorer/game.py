@@ -79,9 +79,7 @@ class Game(Observer, GameContext):
         hero = tile_factory.create(TileType.HERO, Position(0, 0))
         assert isinstance(hero, Hero)
         self._hero = hero
-        level_factory = LevelFactory(
-            tile_factory, rng, self._config.columns, self._config.rows, layouts
-        )
+        level_factory = LevelFactory(tile_factory, rng, self._config.columns, self._config.rows, layouts)
         self._dungeon = Dungeon(level_factory, self._config.level_count)
         self._hero.move_to(self._dungeon.current_level().start_position)
 
@@ -129,21 +127,14 @@ class Game(Observer, GameContext):
             self.end_game(GameStatus.GAME_OVER)
 
     def hud_text(self) -> str:
-        text = (
-            f"Level {self._dungeon.current_level().number}/{self._dungeon.level_count}"
-            f"   HP {self._hero.health}   Coins {self._hero.coins}"
-            f"   Firewalls {self._hero.firewalls}"
-        )
+        text = f"Level {self._dungeon.current_level().number}/{self._dungeon.level_count}   HP {self._hero.health}   Coins {self._hero.coins}   Firewalls {self._hero.firewalls}"
         if self._status is GameStatus.GAME_OVER:
             text += "   GAME OVER"
         return text
 
     # ------------------------------------------------------------ Observer
     def update(self, observable: Observable) -> None:
-        if (
-            isinstance(observable, UserActionsMonitor)
-            and observable.get_last_action() is UserAction.QUIT
-        ):
+        if isinstance(observable, UserActionsMonitor) and observable.get_last_action() is UserAction.QUIT:
             self.end_game(GameStatus.EXITED)
 
     # ------------------------------------------------------------ GameContext
@@ -185,9 +176,7 @@ class Game(Observer, GameContext):
 class GameWindow:
     """Zeichnet einen Frame mit OpenCV und liest die Tastatur."""
 
-    def __init__(
-        self, config: GameConfig, title: str = GAME_TITLE, tile_path: Path = TILE_PATH
-    ) -> None:
+    def __init__(self, config: GameConfig, title: str = GAME_TITLE, tile_path: Path = TILE_PATH) -> None:
         self._title = title
         self._width = config.frame_width
         self._height = config.frame_height
@@ -261,9 +250,7 @@ class GameWindow:
                 image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGRA)
             elif image.shape[2] == 3:
                 image = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
-            self._images[name] = cv2.resize(
-                image, size, interpolation=cv2.INTER_NEAREST
-            )
+            self._images[name] = cv2.resize(image, size, interpolation=cv2.INTER_NEAREST)
 
     def _blit(self, canvas: np.ndarray, pos: Position, name: str) -> None:
         image = self._images[name]

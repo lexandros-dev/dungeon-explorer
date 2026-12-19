@@ -106,14 +106,10 @@ class Frame:
 class Chamber(Frame):
     """Kammer: Raum von 3x3 bis 6x6 Tiles in der Mitte eines eigenen Frames."""
 
-    def __init__(
-        self, room_width: int, room_height: int, columns: int = 10, rows: int = 10
-    ) -> None:
+    def __init__(self, room_width: int, room_height: int, columns: int = 10, rows: int = 10) -> None:
         for size in (room_width, room_height):
             if not MIN_ROOM_SIZE <= size <= MAX_ROOM_SIZE:
-                raise ValueError(
-                    f"Raumgröße {size} liegt nicht in {MIN_ROOM_SIZE}..{MAX_ROOM_SIZE}"
-                )
+                raise ValueError(f"Raumgröße {size} liegt nicht in {MIN_ROOM_SIZE}..{MAX_ROOM_SIZE}")
         if room_width + 2 > columns or room_height + 2 > rows:
             raise ValueError("Raum samt Wänden passt nicht in den Frame")
         super().__init__(columns, rows)
@@ -130,16 +126,11 @@ class Chamber(Frame):
         return self._room_height
 
     def room_origin(self) -> Position:
-        return Position(
-            (self.columns - self._room_width) // 2, (self.rows - self._room_height) // 2
-        )
+        return Position((self.columns - self._room_width) // 2, (self.rows - self._room_height) // 2)
 
     def in_room(self, pos: Position) -> bool:
         origin = self.room_origin()
-        return (
-            origin.x <= pos.x < origin.x + self._room_width
-            and origin.y <= pos.y < origin.y + self._room_height
-        )
+        return origin.x <= pos.x < origin.x + self._room_width and origin.y <= pos.y < origin.y + self._room_height
 
     def entry_position(self) -> Position:
         """Feld im Raum direkt vor der Ausgangstür (dort betritt der Hero die Kammer)."""
@@ -255,9 +246,7 @@ class Dungeon:
         self._current_index = index
         if index == len(self._levels):
             number = index + 1
-            self._levels.append(
-                self._factory.create_level(number, False, number == self._level_count)
-            )
+            self._levels.append(self._factory.create_level(number, False, number == self._level_count))
         self.current_level().get_active_frame().activate()
 
 
@@ -280,10 +269,11 @@ class LevelFactory:
 
     def create_level(self, number: int, is_first: bool, is_last: bool) -> Level:
         layout = self._layouts.get(number)
-        if layout is not None:
-            level = self._level_from_layout(number, layout)
-        else:
-            level = self._random_level(number, is_first, is_last)
+        level = (
+            self._level_from_layout(number, layout)
+            if layout is not None
+            else self._random_level(number, is_first, is_last)
+        )
         self._check_stairs(level, is_first, is_last)
         return level
 
@@ -296,19 +286,13 @@ class LevelFactory:
             chamber.place(self._tile_factory.create(kind, pos))
 
         origin = chamber.room_origin()
-        door = self._tile_factory.create(
-            TileType.DOOR, Position(origin.x + width // 2, origin.y + height)
-        )
+        door = self._tile_factory.create(TileType.DOOR, Position(origin.x + width // 2, origin.y + height))
         assert isinstance(door, Door)
         door.open()
         chamber.place(door)
         chamber.exit_door = door
 
-        free = [
-            p
-            for p in self._all_positions()
-            if chamber.in_room(p) and p != chamber.entry_position()
-        ]
+        free = [p for p in self._all_positions() if chamber.in_room(p) and p != chamber.entry_position()]
         for pos in self._rng.sample(free, k=self._rng.randint(1, 3)):
             chamber.place(self._tile_factory.create(TileType.COIN, pos))
 
@@ -320,18 +304,15 @@ class LevelFactory:
         return [Position(x, y) for y in range(self._rows) for x in range(self._columns)]
 
     def _level_from_layout(self, number: int, layout: Sequence[str]) -> Level:
-        if len(layout) != self._rows or any(
-            len(line) != self._columns for line in layout
-        ):
-            raise ValueError(
-                f"Layout von Level {number} muss {self._columns}x{self._rows} Zeichen haben"
-            )
+        if len(layout) != self._rows or any(len(line) != self._columns for line in layout):
+            raise ValueError(f"Layout von Level {number} muss {self._columns}x{self._rows} Zeichen haben")
         grid: dict[Position, TileType] = {}
         start: Position | None = None
         for y, line in enumerate(layout):
-            for x, char in enumerate(line):
+            for x, layout_char in enumerate(line):
                 pos = Position(x, y)
-                if char == HERO_CHAR:
+                char = layout_char
+                if layout_char == HERO_CHAR:
                     start, char = pos, "."
                 if char not in LAYOUT_CHARS:
                     raise ValueError(f"Unbekanntes Zeichen {char!r} in Level {number}")
@@ -340,10 +321,7 @@ class LevelFactory:
 
     def _random_level(self, number: int, is_first: bool, is_last: bool) -> Level:
         rng = self._rng
-        grid = {
-            pos: TileType.WALL if self._on_border(pos) else TileType.FLOOR
-            for pos in self._all_positions()
-        }
+        grid = {pos: TileType.WALL if self._on_border(pos) else TileType.FLOOR for pos in self._all_positions()}
         interior = [pos for pos, kind in grid.items() if kind is TileType.FLOOR]
 
         # Innenwände setzen, solange alle begehbaren Felder verbunden bleiben
@@ -357,13 +335,7 @@ class LevelFactory:
 
         # Türen in der Außenwand; das Feld davor bleibt frei
         free = [pos for pos in interior if grid[pos] is TileType.FLOOR]
-        doors = [
-            pos
-            for pos in self._all_positions()
-            if self._on_border(pos)
-            and not self._is_corner(pos)
-            and grid.get(self._inward(pos)) is TileType.FLOOR
-        ]
+        doors = [pos for pos in self._all_positions() if self._on_border(pos) and not self._is_corner(pos) and grid.get(self._inward(pos)) is TileType.FLOOR]
         for door in rng.sample(doors, k=min(len(doors), rng.randint(1, 2))):
             grid[door] = TileType.DOOR
             if self._inward(door) in free:
@@ -386,9 +358,7 @@ class LevelFactory:
                 grid[free.pop()] = kind
         return self._build_level(number, grid, start)
 
-    def _build_level(
-        self, number: int, grid: dict[Position, TileType], start: Position | None
-    ) -> Level:
+    def _build_level(self, number: int, grid: dict[Position, TileType], start: Position | None) -> Level:
         frame = Frame(self._columns, self._rows)
         chambers: list[Chamber] = []
         stairs: dict[TileType, list[Tile]] = {
@@ -409,9 +379,7 @@ class LevelFactory:
         if start is None:
             start = self._rng.choice(frame.positions_of(TileType.FLOOR))
         stair_up = stairs[TileType.STAIR_UP][0] if stairs[TileType.STAIR_UP] else None
-        stair_down = (
-            stairs[TileType.STAIR_DOWN][0] if stairs[TileType.STAIR_DOWN] else None
-        )
+        stair_down = stairs[TileType.STAIR_DOWN][0] if stairs[TileType.STAIR_DOWN] else None
         assert stair_up is None or isinstance(stair_up, StairUp)
         assert stair_down is None or isinstance(stair_down, StairDown)
         return Level(number, frame, chambers, stair_up, stair_down, start)
@@ -419,15 +387,9 @@ class LevelFactory:
     @staticmethod
     def _check_stairs(level: Level, is_first: bool, is_last: bool) -> None:
         if is_first == (level.stair_up is not None):
-            raise ValueError(
-                f"Level {level.number}: Stair_Up "
-                + ("verboten im ersten Level" if is_first else "fehlt")
-            )
+            raise ValueError(f"Level {level.number}: Stair_Up " + ("verboten im ersten Level" if is_first else "fehlt"))
         if is_last == (level.stair_down is not None):
-            raise ValueError(
-                f"Level {level.number}: Stair_Down "
-                + ("verboten im letzten Level" if is_last else "fehlt")
-            )
+            raise ValueError(f"Level {level.number}: Stair_Down " + ("verboten im letzten Level" if is_last else "fehlt"))
 
     def _on_border(self, pos: Position) -> bool:
         return pos.x in (0, self._columns - 1) or pos.y in (0, self._rows - 1)

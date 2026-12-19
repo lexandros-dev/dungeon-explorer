@@ -19,9 +19,6 @@ def ensure_tiles(tile_path: Path = TILE_PATH, archive: Path = TILE_ARCHIVE) -> N
     if tile_path.is_dir() and any(tile_path.glob("*.png")):
         return
     if not archive.is_file():
-        raise FileNotFoundError(
-            f"Tile images missing: {tile_path} does not exist and the archive "
-            f"{archive} was not found."
-        )
+        raise FileNotFoundError(f"Tile images missing: {tile_path} does not exist and the archive {archive} was not found.")
     with zipfile.ZipFile(archive) as zf:
         zf.extractall(tile_path.parent)

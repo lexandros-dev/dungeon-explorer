@@ -3,6 +3,7 @@
 import random
 
 import pytest
+
 from dungeon_explorer.config import GameConfig
 from dungeon_explorer.game import Game
 from helpers import StaticConfigProvider
@@ -18,7 +19,7 @@ def make_game():
             StaticConfigProvider(GameConfig(level_count=count)),
             window=window,
             rng=random.Random(seed),
-            layouts={number: rows for number, rows in enumerate(layouts, start=1)},
+            layouts=dict(enumerate(layouts, start=1)),
         )
 
     return _make

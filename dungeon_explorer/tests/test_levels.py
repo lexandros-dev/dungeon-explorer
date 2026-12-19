@@ -3,6 +3,7 @@
 from collections import deque
 
 import pytest
+
 from dungeon_explorer.datatypes import Position, TileType
 from helpers import layout
 
@@ -55,12 +56,7 @@ def test_random_levels_follow_the_stair_rules(make_game, seed):
 def test_random_level_is_fully_connected(make_game, seed):
     game = make_game(level_count=2, seed=seed)
     frame = game.current_frame()
-    walkable = {
-        Position(x, y)
-        for x in range(frame.columns)
-        for y in range(frame.rows)
-        if frame.tile_at(Position(x, y)).tile_type is not TileType.WALL
-    }
+    walkable = {Position(x, y) for x in range(frame.columns) for y in range(frame.rows) if frame.tile_at(Position(x, y)).tile_type is not TileType.WALL}
 
     start = game.hero.get_position()
     seen, queue = {start}, deque([start])
