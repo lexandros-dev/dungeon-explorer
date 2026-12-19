@@ -7,7 +7,7 @@ The milestones group the backlog items below (referenced by ID) by the features 
 | 1 | Project setup | Working development base | Python/uv environment and dependencies (DE-01), package layout and assets (DE-02), Git and GitHub repository (DE-18) | ✅ |
 | 2 | Requirements analysis and design commitment | Fix the scope and the architecture before growing the game | Game idea and scope (README), UML class diagram, Observer / `TileFactory` / `GameContext` architecture and unit tests (DE-15), decision for a turn-based game (DE-17), this roadmap | ✅ |
 | 3 | Prototype (pre-Alpha release) | A playable game core | Game loop (DE-03), tile map (DE-04), hero and keyboard input (DE-05), wall collision (DE-06), stairs (DE-07), coins (DE-08), health and damage (DE-09), traps (DE-10), chambers (DE-11), firewalls (DE-12), skeletons (DE-13), multiple levels (DE-14), basic level generator (DE-16) | ✅ |
-| 4 | Alpha release | Feature-complete gameplay: the game can be won | Keys (DE-19), locked doors (DE-20), teleporters (DE-21), victory condition (DE-22), pushable boxes (DE-23), puzzle level (DE-24), stats across levels (DE-25); optional: switch (DE-26), healing potion (DE-27), more monsters (DE-28); code health: lookup tables (DE-29), split large code (DE-30), lint and coverage (DE-31) | ⬜ |
+| 4 | Alpha release | Feature-complete gameplay: the game can be won | Keys (DE-19), locked doors (DE-20), teleporters (DE-21), victory condition (DE-22), pushable boxes (DE-23), puzzle level (DE-24), stats across levels (DE-25); optional: switch (DE-26), healing potion (DE-27), more monsters (DE-28); code health: lookup tables (DE-29), split large code (DE-30), lint and coverage (DE-31) | 🟡 |
 | 5 | Beta release | Polish, stability and persistence | Title screen (DE-32), music and sound (DE-33), HUD (DE-34), explosions (DE-35), effects and animations (DE-36), difficulty balancing (DE-37), save and load (DE-38), integration tests (DE-39), performance (DE-40) | ⬜ |
 | 6 | Major release (1.0) | Documented, distributable game | README update (DE-41), gameplay video (DE-42), standalone executable (DE-43), CI and first GitHub release (DE-44) | ⬜ |
 | 7 | Introducing NPC (second major release, 2.0) | LLM-driven companion and smarter gameplay | LLM NPC companion (DE-51), AI-generated quests (DE-52); supporting features: procedural levels (DE-45), advanced inventory (DE-46), A* pathfinding (DE-47), smarter enemies (DE-48), dynamic difficulty (DE-49), reinforcement-learning agent (DE-50) | ⬜ |
@@ -35,14 +35,14 @@ Legend: ✅ done · 🟡 partly done · ⬜ open · ➖ dropped
 | DE-15 | Architecture and unit tests | Observer, `TileFactory`, `GameContext`, ~35 tests. | (not in tutorial) | ✅ |
 | DE-16 | Basic level generator | Random layout with connectivity check. | Recap: A simple level generator | ✅ |
 | DE-17 | Smooth movement | Dropped: the game is turn-based on a tile grid. | Smooth Movement | ➖ |
-| DE-18 | Commit untracked files | Add `.gitignore`, `README.md`, `pyproject.toml`, `uv.lock`, `tests/` to Git; verify the GitHub remote is pushed. | Set up a GitHub Repository | 🟡 |
+| DE-18 | Commit untracked files | Add `.gitignore`, `README.md`, `pyproject.toml`, `uv.lock`, `tests/` to Git; verify the GitHub remote is pushed. | Set up a GitHub Repository | ✅ |
 | DE-19 | Keys | Collectible key tile (`key.png`) that the hero carries in its inventory. | Keys | ⬜ |
 | DE-20 | Locked doors | Doors that open only with a key; consume the key. | Unlock Doors | ⬜ |
 | DE-21 | Teleporters | Tile that moves the hero to its paired teleporter (`teleporter.png`). | Teleporters | ⬜ |
 | DE-22 | Victory condition | Add `GameStatus.WON`, a goal on the last level and a win screen. | (not in tutorial) | ⬜ |
 | DE-23 | Pushable boxes | Movable obstacle the hero pushes; blocked by walls and other tiles. | Pushable Boxes | ⬜ |
 | DE-24 | Puzzle level | One level that needs keys, teleporters or boxes to finish. | (combines DE-19..23) | ⬜ |
-| DE-25 | Stats across levels test | Test that HP, coins and firewalls carry over on level change. | Multiple Levels | 🟡 |
+| DE-25 | Stats across levels test | Test that HP, coins and firewalls carry over on level change. | Multiple Levels | ✅ |
 | DE-26 | Switch (optional) | Tile that toggles a door or wall elsewhere. | Switch | ⬜ |
 | DE-27 | Healing potion (optional) | Potion variant that restores HP (today potions only give firewalls). | Healing Potion | 🟡 |
 | DE-28 | More monsters (optional) | Extra enemy classes (bat, rat, slime, snake, spider, dragon; images exist). | More Monsters | 🟡 |
