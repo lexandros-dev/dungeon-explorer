@@ -1,0 +1,26 @@
+[project]
+name = "dungeon-explorer"
+version = "0.1.0"
+description = "Turn-based 2D tile dungeon game written in Python with OpenCV."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "numpy>=2.5.5",
+    "opencv-python>=5.1.0.95",
+]
+
+[project.scripts]
+dungeon-explorer = "dungeon_explorer.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
