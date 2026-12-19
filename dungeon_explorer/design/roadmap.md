@@ -48,7 +48,7 @@ Legend: ✅ done · 🟡 partly done · ⬜ open · ➖ dropped
 | DE-28 | More monsters (optional) | Extra enemy classes (bat, rat, slime, snake, spider, dragon; images exist). | More Monsters | 🟡 |
 | DE-29 | Refactor: lookup tables | Replace conditionals in `Hero.on_user_action`, `Skeleton.on_user_action`, `LevelFactory._random_level` with tables. | Code cleanup: Lookup Table | 🟡 |
 | DE-30 | Refactor: split large code | Split `tiles.py` (479 lines) and `world.py` (458 lines); extract `GameWindow` into `render.py` so rendering does not read hero internals. | Code Cleanup: Split a Function | 🟡 |
-| DE-31 | Lint and coverage setup | Ruff config and a coverage target in `pyproject.toml`. | (not in tutorial) | ⬜ |
+| DE-31 | Lint and coverage setup | Ruff config and a coverage target in `pyproject.toml`. | (not in tutorial) | ✅ |
 | DE-32 | Title screen | Main menu / title screen before the game starts. | Title Screen | ⬜ |
 | DE-33 | Music and sound | Background music and sound effects. | Music | ⬜ |
 | DE-34 | HUD improvements | Icons (`heart.png`, `coin.png`) and a message log instead of the text bar. | (not in tutorial) | 🟡 |
