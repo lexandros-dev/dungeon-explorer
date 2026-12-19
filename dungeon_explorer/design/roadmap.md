@@ -4,7 +4,7 @@ The milestones group the backlog items below (referenced by ID) by the features 
 
 | # | Milestone | Focus | Main features (backlog IDs) | Status |
 |---|-----------|-------|-----------------------------|--------|
-| 1 | Project setup | Working development base | Python/uv environment and dependencies (DE-01), package layout and assets (DE-02), Git and GitHub repository (DE-18) | 🟡 commit untracked files, verify remote |
+| 1 | Project setup | Working development base | Python/uv environment and dependencies (DE-01), package layout and assets (DE-02), Git and GitHub repository (DE-18) | ✅ |
 | 2 | Requirements analysis and design commitment | Fix the scope and the architecture before growing the game | Game idea and scope (README), UML class diagram, Observer / `TileFactory` / `GameContext` architecture and unit tests (DE-15), decision for a turn-based game (DE-17), this roadmap | ✅ |
 | 3 | Prototype (pre-Alpha release) | A playable game core | Game loop (DE-03), tile map (DE-04), hero and keyboard input (DE-05), wall collision (DE-06), stairs (DE-07), coins (DE-08), health and damage (DE-09), traps (DE-10), chambers (DE-11), firewalls (DE-12), skeletons (DE-13), multiple levels (DE-14), basic level generator (DE-16) | ✅ |
 | 4 | Alpha release | Feature-complete gameplay: the game can be won | Keys (DE-19), locked doors (DE-20), teleporters (DE-21), victory condition (DE-22), pushable boxes (DE-23), puzzle level (DE-24), stats across levels (DE-25); optional: switch (DE-26), healing potion (DE-27), more monsters (DE-28); code health: lookup tables (DE-29), split large code (DE-30), lint and coverage (DE-31) | ⬜ |
