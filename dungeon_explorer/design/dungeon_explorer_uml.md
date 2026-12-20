@@ -54,13 +54,14 @@ Static tiles:
 | `Trap` | `hero.take_damage(damage)` | yes |
 | `Coin` | `hero.add_coins(value)`, coin is removed | yes |
 | `Key` | `hero.add_key(color)`, key is removed | yes |
+| `HealingPotion` | `hero.heal(heal)` (1..3, capped at `max_health`), potion is removed; `get_tint()` = `HEAL_TINTS[heal]` | yes |
 
 Creatures:
-- `Creature` «abstract»: `health`, `move_to()`, `take_damage()`, `is_alive()`; never passable.
+- `Creature` «abstract»: `health`, `move_to()`, `take_damage()`, `heal()` (capped at `max_health`), `is_alive()`; never passable.
 - `Hero`: `coins`, `keys` (count per `KeyColor`; `add_key`, `has_key`, `use_key`). On a move action: target = `position.moved(action)`; moves if the target is inside the frame and its tile's `interact()` allows it.
-- `Skeleton`: `damage`. Steps to a free neighbour after each turn; `interact()` is a fight.
+- `Skeleton`: `damage`, `rng`, `loot_factory` (the `TileFactory`, injected). Steps to a free neighbour after each turn; `interact()` is a fight. When defeated (melee or firewall) it drops a `HealingPotion` on its field with `DROP_CHANCE` 0.3; heal = `damage` clamped to 1..3.
 
-`TileFactory`: creates a `TileState` and the matching concrete `Tile` («create»); holds `monitor` and `context`.
+`TileFactory`: creates a `TileState` and the matching concrete `Tile` («create»); holds `monitor`, `context` and `rng`; passes itself to each `Skeleton` as `loot_factory`.
 
 ### 3.3 World – `world.py`
 
@@ -101,7 +102,7 @@ Stair rule: level 1 has only `StairDown`, the last level only `StairUp`, every o
 | `GameStatus` | `RUNNING`, `GAME_OVER`, `EXITED` |
 | `LevelFactory` | Random levels lock chamber doors with `lock_chance(number, level_count)` (0.2 → 0.9 with depth, colours drawn without replacement); `choose_key_offset()`, `place_key()`, `unlock_door()`. Layout chars: `a`..`p` keys, `0`..`9` locked doors. |
 | `Dungeon` | Distributes the keys of locked doors to the same or a neighbouring level (`_pending_keys` for levels not yet generated); if no key can be placed the door is unlocked. |
-| `KeyColor` «dataclass» | `hue` (OpenCV hue 0..179). `make_palette()` creates 16 evenly spread colors per game; layout chars `a`..`p` pick palette colors. |
+| `KeyColor` «dataclass» | `hue` (OpenCV hue 0..179), `saturation` and `value` (factors 0..1, default 1; used for the white and dark healing potion tints). `make_palette()` creates 16 evenly spread colors per game; layout chars `a`..`p` pick palette colors. |
 | `Position` «dataclass» | `x`, `y` in tiles; `moved(action)` |
 
 ## 4. Relationships
@@ -109,10 +110,10 @@ Stair rule: level 1 has only `StairDown`, the last level only `StairUp`, every o
 | Kind | Relations |
 |---|---|
 | Realization | `UserActionsMonitor` → `Observable`; `TileState`, `Game` → `Observer`; `Game` → `GameContext`; `EnvConfigProvider`, `FormConfigProvider` → `ConfigProvider` |
-| Inheritance | `Floor`, `Wall`, `Door`, `StairUp`, `StairDown`, `Trap`, `Coin`, `Key`, `Creature` → `Tile`; `Hero`, `Skeleton` → `Creature`; `Chamber` → `Frame` |
+| Inheritance | `Floor`, `Wall`, `Door`, `StairUp`, `StairDown`, `Trap`, `Coin`, `Key`, `HealingPotion`, `Creature` → `Tile`; `Hero`, `Skeleton` → `Creature`; `Chamber` → `Frame` |
 | Composition | `Game` 1 ◆ 1 `UserActionsMonitor`, `GameWindow`, `Dungeon`; `Dungeon` 1 ◆ 1..* `Level`; `Level` 1 ◆ 1 `Frame` (map), 1 ◆ 0..* `Chamber`; `Frame` 1 ◆ 1..* `Tile`; `Tile` 1 ◆ 1 `TileState` |
 | Aggregation | `UserActionsMonitor` 1 ◇ 0..* `Observer` |
-| Association | `Dungeon` → `LevelFactory`; `Door` → 0..1 `Chamber` ("leads to") |
+| Association | `Dungeon` → `LevelFactory`; `Skeleton` → 0..1 `TileFactory` ("drops loot via"); `Door` → 0..1 `Chamber` ("leads to") |
 | Dependency | `Tile` «use» `GameContext`; `TileFactory` «create» `Tile`; `ConfigProvider` «create» `GameConfig` |
 
 ## 5. Runtime flows

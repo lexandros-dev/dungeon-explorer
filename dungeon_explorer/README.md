@@ -25,6 +25,7 @@ The backlog of finished, partly done and planned features is kept in [design/roa
 - Tiles: Wall, Door, Trap, Skeleton, Coin, Key, Stairs
 - Coloured keys (16 colours per game) that the hero collects; they are shown in the status bar
 - Locked chamber doors that open with the key of the same colour (the key is used up); the deeper the level, the more doors are locked, and the key lies in the same or a neighbouring level
+- Healing potions (hearts): a defeated monster drops one with a chance of 30 %; stronger monsters drop stronger potions (1 HP white, 2 HP yellow, 3 HP dark blue), healing never exceeds the hero's maximum health
 - Tile state updates via the Observer pattern (`UserActionsMonitor` notifies `Tile_State`)
 - NPC companion driven by a local LLM *(planned, not yet implemented)*
 

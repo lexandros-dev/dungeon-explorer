@@ -19,6 +19,15 @@ if TYPE_CHECKING:
 INITIAL_FIREWALLS = 10  # Würfe zu Spielbeginn
 POTION_FIREWALLS = 3  # Würfe, die eine Energy-Potion auffüllt
 FIREWALL_DAMAGE = 1
+DROP_CHANCE = 0.3  # Wahrscheinlichkeit, dass ein besiegtes Monster einen Heiltrank hinterlässt
+MIN_HEAL = 1
+MAX_HEAL = 3
+# Färbung des Herz-Bildes je Heilkraft: 1 HP weiß, 2 HP gelb, 3 HP dunkelblau
+HEAL_TINTS: dict[int, KeyColor] = {
+    1: KeyColor(0, saturation=0.0),
+    2: KeyColor(30),
+    3: KeyColor(120, value=0.6),
+}
 FIREWALL_RANGE = 3  # maximale Reichweite in Tiles
 FIREWALL_STEP_TIME = 0.06  # Sekunden, die die Animation pro Tile braucht
 
@@ -275,6 +284,35 @@ class Coin(Tile):
         return True
 
 
+class HealingPotion(Tile):
+    """Heiltrank (Herz): stellt Lebenspunkte des Heroes wieder her; die Farbe zeigt die Heilkraft."""
+
+    tile_type = TileType.HEALING_POTION
+    image_name = "heart"
+
+    def __init__(self, state: TileState, context: GameContext, heal: int = MIN_HEAL) -> None:
+        super().__init__(state, context)
+        if not MIN_HEAL <= heal <= MAX_HEAL:
+            raise ValueError(f"Heilkraft {heal} liegt nicht in {MIN_HEAL}..{MAX_HEAL}")
+        self._heal = heal
+
+    @property
+    def heal(self) -> int:
+        return self._heal
+
+    def get_tint(self) -> KeyColor:
+        return HEAL_TINTS[self._heal]
+
+    def is_passable(self) -> bool:
+        return True
+
+    def interact(self, hero: Hero) -> bool:
+        hero.heal(self._heal)
+        self._state.status = TileStatus.COLLECTED
+        self.remove()
+        return True
+
+
 class Key(Tile):
     """Schlüssel einer bestimmten Farbe; der Hero trägt ihn in seinem Inventar."""
 
@@ -342,6 +380,12 @@ class Creature(Tile, ABC):
         self._health = max(0, self._health - amount)
         if self._health == 0:
             self._state.status = TileStatus.DEFEATED
+
+    def heal(self, amount: int) -> None:
+        """Stellt Lebenspunkte wieder her, höchstens bis max_health."""
+        if amount < 0:
+            raise ValueError("Heilung darf nicht negativ sein")
+        self._health = min(self.max_health, self._health + amount)
 
     def is_alive(self) -> bool:
         return self._health > 0
@@ -468,21 +512,32 @@ class Skeleton(Creature):
         context: GameContext,
         damage: int = 1,
         rng: random.Random | None = None,
+        loot_factory: TileFactory | None = None,
     ) -> None:
         super().__init__(state, context)
         self._damage = damage
         self._rng = rng or random.Random()
+        self._loot_factory = loot_factory
 
     @property
     def damage(self) -> int:
         return self._damage
+
+    def _defeated(self) -> None:
+        """Entfernt das Skeleton; mit Wahrscheinlichkeit DROP_CHANCE bleibt ein Heiltrank liegen."""
+        position = self.get_position()
+        frame = self._context.current_frame()
+        self.remove()
+        if self._loot_factory is not None and self._rng.random() < DROP_CHANCE:
+            heal = max(MIN_HEAL, min(MAX_HEAL, self._damage))  # stärkere Monster: mehr Heilung
+            frame.place(self._loot_factory.create(TileType.HEALING_POTION, position, heal=heal))
 
     def hit_by_firewall(self) -> None:
         self.take_damage(FIREWALL_DAMAGE)
         if self.is_alive():
             self.flash()
         else:
-            self.remove()
+            self._defeated()
 
     def interact(self, hero: Hero) -> bool:
         """Kampf: der Hero schlägt zu, ein überlebendes Skelett schlägt zurück."""
@@ -492,7 +547,7 @@ class Skeleton(Creature):
             hero.take_damage(self._damage)
             hero.flash()
         else:
-            self.remove()
+            self._defeated()
         return False
 
     def on_user_action(self, action: UserAction) -> None:
@@ -550,7 +605,13 @@ class TileFactory:
         self._context = context
         self._rng = rng or random.Random()
 
-    def create(self, kind: TileType, position: Position, color: KeyColor | None = None) -> Tile:
+    def create(
+        self,
+        kind: TileType,
+        position: Position,
+        color: KeyColor | None = None,
+        heal: int = MIN_HEAL,
+    ) -> Tile:
         state = TileState(self._monitor, position)  # meldet sich beim Monitor an
         if kind is TileType.KEY:
             if color is None:
@@ -560,5 +621,11 @@ class TileFactory:
         if kind is TileType.DOOR:
             return Door(state, self._context, lock=color)
         if kind is TileType.SKELETON:
-            return Skeleton(state, self._context, rng=self._rng)
+            return Skeleton(state, self._context, rng=self._rng, loot_factory=self)
+        if kind is TileType.HEALING_POTION:
+            try:
+                return HealingPotion(state, self._context, heal)
+            except ValueError:
+                state.unsubscribe()  # der TileState hat sich schon beim Monitor angemeldet
+                raise
         return self._TYPES[kind](state, self._context)

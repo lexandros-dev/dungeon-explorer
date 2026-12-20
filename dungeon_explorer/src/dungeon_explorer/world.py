@@ -23,6 +23,7 @@ LAYOUT_CHARS: dict[str, TileType] = {
     "^": TileType.TRAP,
     "$": TileType.COIN,
     "P": TileType.POTION,
+    "H": TileType.HEALING_POTION,
     "S": TileType.SKELETON,
 }
 HERO_CHAR = "@"  # Startposition des Hero (darunter liegt Floor)

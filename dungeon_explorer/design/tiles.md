@@ -17,9 +17,10 @@ Column "Layout" is the character in text level layouts (`LAYOUT_CHARS` in `world
 | `StairDown` | `STAIR_DOWN` | `>` | `stairs_down` | yes | Changes to the next level. |
 | `Trap` | `TRAP` | `^` | `trap` | yes | Deals damage (default 1) to the hero who steps on it; status becomes `TRIGGERED`, the tile stays. |
 | `Coin` | `COIN` | `$` | `coin` | yes | Collectible; adds its value (default 1) to the hero's coins, then disappears. |
-| `Potion` | `POTION` | `P` | `potion` | yes | Energy potion: gives the hero 3 more firewalls (no healing yet), then disappears. |
+| `Potion` | `POTION` | `P` | `potion` | yes | Energy potion: gives the hero 3 more firewalls (no healing, see `HealingPotion`), then disappears. |
+| `HealingPotion` | `HEALING_POTION` | `H` | `heart` | yes | Healing potion, drawn as a heart tinted by its power: 1 HP white, 2 HP yellow, 3 HP dark blue. Heals the hero (never above maximum health), then disappears. Not placed by the random level generator: a defeated monster drops one on its field with a chance of 0.3, healing = the monster's damage (clamped to 1-3). Layout `H` = 1 HP. |
 | `Key` | `KEY` | `a`-`p` | `key` | yes | Collectible key of one of 16 palette colours (layout letter `a`-`p` = colour 0-15); the image is tinted per colour. Goes into the hero's inventory and opens the locked door of the same colour. |
-| `Skeleton` | `SKELETON` | `S` | `skeleton` | no | Enemy with 2 health. After every turn of the hero it attacks when adjacent (also diagonally), walks towards the hero at distance 2-3 and otherwise moves randomly. Walking against it is a melee fight (both deal damage); a firewall also hits it. |
+| `Skeleton` | `SKELETON` | `S` | `skeleton` | no | Enemy with 2 health. After every turn of the hero it attacks when adjacent (also diagonally), walks towards the hero at distance 2-3 and otherwise moves randomly. Walking against it is a melee fight (both deal damage); a firewall also hits it. When defeated it drops a `HealingPotion` with a chance of 0.3. |
 | `Hero` | `HERO` | `@` | `player` | no | The player's wizard (5 health). Carries coins, keys (per colour) and firewalls (10 at start), moves with `w` `a` `s` `d`, throws firewalls in 8 directions. Created by the game, not by a layout tile. |
 
 ## Visuals without a tile class
@@ -34,7 +35,7 @@ All images are 32x32 pixel art from Dungeon Crawl Stone Soup (CC0, see `ART_LICE
 
 Notes for choosing: transparent background unless stated; `key.png` shows a gold key on a brick background, which is why the tint only recolours strongly saturated pixels; `explosion_pixelfied` and `exp2_0` are sprite sheets with several frames in one image, not single tiles.
 
-### Folder root (50 files, the 13 required ones are listed in the tile tables above)
+### Folder root (50 files, the 14 required ones are listed in the tile tables above)
 
 | Image | Shows | Possible use |
 |-------|-------|--------------|
@@ -43,7 +44,7 @@ Notes for choosing: transparent background unless stated; `key.png` shows a gold
 | `giant`, `piggy`, `undead`, `eye` | Brown brute (ogre-like); pink pig; red-robed skull figure; red floating eyeball | Further monsters, boss, harmless animal |
 | `deep_elf_knight_new`, `elf_archer` | Armoured white-haired elf; green archer elf | NPC companion, other heroes |
 | `chest` | Closed gold-trimmed treasure chest | Chest tile, reward container |
-| `heart` | Red pixel heart | HUD health icon, healing item |
+| `heart` (used) | Red pixel heart | HUD health icon, healing item |
 | `potion` (used), `book`, `memorise` | Blue potion; dark red book; red book with a red cross | Items, spells |
 | `armor`, `shield`, `zot_defence`, `arena` | Chain-mail shirt; round gold shield with blue gem; teal shield with a golden lion; plumed helmet | Equipment, inventory |
 | `short_sword`, `long_sword`, `bow`, `ring`, `scroll`, `hat` | Dagger-like sword; long sword; wooden bow; gold ring; rolled parchment; purple wizard hat | Equipment, inventory |

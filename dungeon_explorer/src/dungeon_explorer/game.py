@@ -24,9 +24,12 @@ HUD_ICON_SIZE = 20
 
 
 def tint_image(image: np.ndarray, color: KeyColor) -> np.ndarray:
-    """Setzt den Farbton aller kräftig gefärbten Pixel auf den der Farbe (BGRA bleibt BGRA)."""
+    """Setzt Farbton, Sättigung und Helligkeit aller kräftig gefärbten Pixel gemäß der Farbe (BGRA bleibt BGRA)."""
     hsv = cv2.cvtColor(image[..., :3], cv2.COLOR_BGR2HSV)
-    hsv[hsv[..., 1] >= TINT_MIN_SATURATION, 0] = color.hue
+    mask = hsv[..., 1] >= TINT_MIN_SATURATION
+    hsv[mask, 0] = color.hue
+    hsv[mask, 1] = np.round(hsv[mask, 1] * color.saturation).astype(np.uint8)
+    hsv[mask, 2] = np.round(hsv[mask, 2] * color.value).astype(np.uint8)
     tinted = image.copy()
     tinted[..., :3] = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
     return tinted
@@ -44,6 +47,7 @@ REQUIRED_IMAGES = frozenset(
         "coin",
         "fireball",
         "potion",
+        "heart",
         "key",
         "skeleton",
         "player",
@@ -206,7 +210,7 @@ class GameWindow:
         self._tile_width = config.tile_width()
         self._tile_height = config.tile_height()
         self._images: dict[str, np.ndarray] = {}
-        self._tinted: dict[tuple[str, int], np.ndarray] = {}
+        self._tinted: dict[tuple[str, KeyColor], np.ndarray] = {}
         self._was_visible = False
         if tile_path == TILE_PATH:
             ensure_tiles(tile_path)
@@ -294,7 +298,7 @@ class GameWindow:
                 x += 22
 
     def _tinted_image(self, name: str, color: KeyColor) -> np.ndarray:
-        cache_key = (name, color.hue)
+        cache_key = (name, color)
         if cache_key not in self._tinted:
             self._tinted[cache_key] = tint_image(self._images[name], color)
         return self._tinted[cache_key]

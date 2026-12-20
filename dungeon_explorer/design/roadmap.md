@@ -44,7 +44,7 @@ Legend: ✅ done · 🟡 partly done · ⬜ open · ➖ dropped
 | DE-24 | Puzzle level | One level that needs keys, teleporters or boxes to finish. | (combines DE-19..23) | ⬜ |
 | DE-25 | Stats across levels test | Test that HP, coins and firewalls carry over on level change. | Multiple Levels | ✅ |
 | DE-26 | Switch (optional) | Tile that toggles a door or wall elsewhere. | Switch | ⬜ |
-| DE-27 | Healing potion (optional) | Potion variant that restores HP (today potions only give firewalls). | Healing Potion | 🟡 |
+| DE-27 | Healing potion (optional) | Potion variant that restores HP (today potions only give firewalls). | Healing Potion | ✅ |
 | DE-28 | More monsters (optional) | Extra enemy classes (bat, rat, slime, snake, spider, dragon; images exist). | More Monsters | 🟡 |
 | DE-29 | Refactor: lookup tables | Replace conditionals in `Hero.on_user_action`, `Skeleton.on_user_action`, `LevelFactory._random_level` with tables. | Code cleanup: Lookup Table | 🟡 |
 | DE-30 | Refactor: split large code | Split `tiles.py` (479 lines) and `world.py` (458 lines); extract `GameWindow` into `render.py` so rendering does not read hero internals. | Code Cleanup: Split a Function | 🟡 |

@@ -69,6 +69,7 @@ class TileType(Enum):
     TRAP = auto()
     COIN = auto()
     POTION = auto()
+    HEALING_POTION = auto()
     KEY = auto()
     SKELETON = auto()
     HERO = auto()
@@ -88,10 +89,16 @@ class KeyColor:
     """Farbe eines Schlüssels (später auch einer Tür), als OpenCV-Farbton 0..179."""
 
     hue: int
+    saturation: float = 1.0  # Faktor auf die Sättigung der gefärbten Pixel (0 = weiß/grau)
+    value: float = 1.0  # Faktor auf die Helligkeit der gefärbten Pixel
 
     def __post_init__(self) -> None:
         if not 0 <= self.hue < HUE_RANGE:
             raise ValueError(f"Farbton {self.hue} liegt nicht in 0..{HUE_RANGE - 1}")
+        if not 0.0 <= self.saturation <= 1.0:
+            raise ValueError(f"Sättigungsfaktor {self.saturation} liegt nicht in 0..1")
+        if not 0.0 <= self.value <= 1.0:
+            raise ValueError(f"Helligkeitsfaktor {self.value} liegt nicht in 0..1")
 
 
 @dataclass(frozen=True)
