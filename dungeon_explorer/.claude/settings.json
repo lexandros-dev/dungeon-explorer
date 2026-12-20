@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": ["Bash(uv run pytest:*)", "Bash(uv run ruff:*)"],
+    "deny": [
+      "Read(**/*.png)",
+      "Read(./assets/**)",
+      "Read(./uv.lock)",
+      "Read(./.coverage)",
+      "Read(./design/*.drawio)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/tiles_check.sh\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && unset VIRTUAL_ENV; uv run ruff format -q . ; uv run ruff check --fix -q . ; true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/verify.sh\"" }]
+      }
+    ]
+  }
+}

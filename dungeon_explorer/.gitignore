@@ -4,3 +4,6 @@ __pycache__
 .venv
 .pytest_cache
 src/dungeon_explorer/tiles/
+
+.claude/.last_ok
+.claude/settings.local.json
